@@ -110,8 +110,30 @@ Usar **Jest** con mock de `PrismaClient` (patrón `jest.mock`).
 |---|---|
 | `should return candidates with fullName, step and avgScore` | Caso feliz: posición con 2 candidatos, scores presentes |
 | `should return averageScore null when no interviews exist` | Candidato sin entrevistas registradas |
+| `should return averageScore null when all interview scores are null` | Entrevistas presentes pero todos los scores son null |
 | `should return empty array when position has no applications` | Posición sin aplicantes |
-| `should throw error when positionId is invalid` | Id no numérico o ≤ 0 |
+| `should throw error when position does not exist` | Position no encontrada → error |
+
+### Pruebas de integración — `positionIntegration.test.ts` ✅ REALIZADO
+
+Usar **supertest** + **PrismaClient real** contra la base de datos PostgreSQL.
+
+**Setup (`beforeAll`):** crear Company, InterviewType, InterviewFlow, 2 InterviewSteps, Employee, 2 Positions, 3 Candidates, 3 Applications, 5 Interviews con scores controlados.
+
+**Teardown (`afterAll`):** eliminar todos los registros creados en orden FK-safe.
+
+| Test | Descripción | Resultado |
+|---|---|---|
+| `should return candidates with fullName, current_interview_step and averageScore` | Albert (avg 7.5) y Maria (avg 7.67) con steps correctos | ✅ |
+| `should return averageScore null when candidate has no interviews` | Candidato sin `Interview` → `averageScore: null` | ✅ |
+| `should return empty array when position has no applications` | Posición vacía → `[]` | ✅ |
+| `should return 400 when id is not a number` | `/positions/abc/candidates` → HTTP 400 | ✅ |
+| `should return 404 when position does not exist` | positionId=999999 → HTTP 404 | ✅ |
+
+**Infraestructura añadida:**
+- `jest.setup.js` — establece `NODE_ENV=test`
+- `jest.config.js` — `testTimeout: 30000`, `setupFiles`
+- `src/index.ts` — guarda `NODE_ENV !== 'test'` en `app.listen()`
 
 ### Respuesta esperada
 
@@ -120,8 +142,8 @@ HTTP 200
 [
   {
     "candidateId": 1,
-    "fullName": "Albert Saelices",
-    "currentInterviewStep": "Technical Interview",
+    "fullName": "Albert Integration",
+    "current_interview_step": "Technical Interview",
     "averageScore": 7.5
   }
 ]
@@ -215,6 +237,24 @@ router.put('/:id/stage', updateCandidateStageController);
 | `should throw 404 when interviewStep does not exist` | `newInterviewStepId` inexistente |
 | `should throw 400 when body parameters are invalid` | body con valores no numéricos |
 
+### Pruebas de integración — `candidateStageIntegration.test.ts`
+
+Usar **supertest** + **PrismaClient real** contra la base de datos PostgreSQL.
+
+**Setup (`beforeAll`):** reusar el mismo patrón del Req 1 — crear Company, InterviewFlow, InterviewType, 2 InterviewSteps, Position, 2 Candidates (uno "ajeno" para test IDOR), 2 Applications.
+
+**Teardown (`afterAll`):** eliminar todos los registros en orden FK-safe.
+
+| Test | Descripción |
+|---|---|
+| `should update currentInterviewStep successfully` | PUT válido → HTTP 200 con `currentInterviewStep` actualizado al nuevo stepId |
+| `should return 400 when candidateId is not a number` | `/candidates/abc/stage` → HTTP 400 |
+| `should return 400 when body is missing required fields` | Body vacío o sin `applicationId` / `currentInterviewStep` → HTTP 400 |
+| `should return 404 when candidate does not exist` | `candidateId` inexistente → HTTP 404 |
+| `should return 404 when application does not belong to candidate` | `applicationId` de otro candidato → HTTP 404 (protección IDOR) |
+| `should return 404 when interviewStep does not exist` | `currentInterviewStep` con stepId inexistente → HTTP 404 |
+| `should persist the change in the database` | Después del PUT, consultar la BD directamente y verificar el nuevo step |
+
 ### Respuesta esperada
 
 ```json
@@ -248,8 +288,11 @@ HTTP 200
 - `src/routes/positionRoutes.ts` *(nuevo)*
 - `src/presentation/controllers/positionController.ts` *(nuevo)*
 - `src/application/services/positionService.ts` *(nuevo)*
-- `src/tests/positionService.test.ts` *(nuevo)*
-- `src/index.ts` *(modificado — registro de ruta)*
+- `src/tests/positionService.test.ts` *(nuevo — unitarias)*
+- `src/tests/positionIntegration.test.ts` *(nuevo — integración)*
+- `src/index.ts` *(modificado — registro de ruta + guarda NODE_ENV)*
+- `jest.config.js` *(modificado — timeout + setupFiles)*
+- `jest.setup.js` *(nuevo — NODE_ENV=test)*
 
 ### Commit 2 — `feat: add PUT /candidates/:id/stage endpoint`
 
@@ -257,24 +300,27 @@ HTTP 200
 - `src/application/services/candidateService.ts` *(modificado — nueva función)*
 - `src/presentation/controllers/candidateController.ts` *(modificado — nuevo controlador)*
 - `src/routes/candidateRoutes.ts` *(modificado — nueva ruta PUT)*
-- `src/tests/candidateStage.test.ts` *(nuevo)*
+- `src/tests/candidateStage.test.ts` *(nuevo — unitarias)*
+- `src/tests/candidateStageIntegration.test.ts` *(nuevo — integración)*
 
 ---
 
 ## Checklist Final por Commit
 
 ### Commit 1
-- [ ] `positionRoutes.ts` registrada en `index.ts`
-- [ ] Retorna 404 si la posición no existe
-- [ ] Calcula correctamente `averageScore` (null si sin scores)
-- [ ] Pruebas unitarias pasan (`npm test`)
-- [ ] No se rompe ningún test existente
-- [ ] Compilación TypeScript sin errores (`npm run build`)
+- [x] `positionRoutes.ts` registrada en `index.ts`
+- [x] Retorna 404 si la posición no existe
+- [x] Calcula correctamente `averageScore` (null si sin scores)
+- [x] Pruebas unitarias pasan — 5/5 ✓
+- [x] Pruebas de integración pasan contra BD real — 5/5 ✓
+- [x] No se rompe ningún test existente
+- [x] Compilación TypeScript sin errores (`npm run build`)
 
 ### Commit 2
 - [ ] Nueva ruta `PUT /:id/stage` no colisiona con rutas existentes
 - [ ] Protección IDOR: valida que la aplicación pertenece al candidato
 - [ ] Retorna 404 diferenciado para candidato, aplicación y step
 - [ ] Pruebas unitarias pasan (`npm test`)
+- [ ] Pruebas de integración pasan contra BD real
 - [ ] No se rompe ningún test existente
 - [ ] Compilación TypeScript sin errores (`npm run build`)
