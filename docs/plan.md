@@ -170,7 +170,8 @@ HTTP 200
 ```
 backend/src/
   tests/
-    candidateStage.test.ts         ← nueva (pruebas unitarias del nuevo método)
+    candidateStage.test.ts         ← nueva (pruebas unitarias del nuevo método) ✅ REALIZADO
+    candidateStageIntegration.test.ts ← nueva (pruebas de integración) ✅ REALIZADO
 ```
 
 ### Archivos a modificar
@@ -178,11 +179,11 @@ backend/src/
 ```
 backend/src/
   application/services/
-    candidateService.ts            ← agregar updateCandidateStage()
+    candidateService.ts            ← agregar updateCandidateStage() ✅ REALIZADO
   presentation/controllers/
-    candidateController.ts         ← agregar updateCandidateStageController()
+    candidateController.ts         ← agregar updateCandidateStageController() ✅ REALIZADO
   routes/
-    candidateRoutes.ts             ← agregar PUT /:id/stage
+    candidateRoutes.ts             ← agregar PUT /:id/stage ✅ REALIZADO
 ```
 
 > **Nota:** solo se agregan nuevas funciones/rutas; no se modifican las existentes.
@@ -227,17 +228,17 @@ router.put('/:id/stage', updateCandidateStageController);
 
 > Se añade al router existente, sin alterar las rutas `POST /` ni `GET /:id`.
 
-### Pruebas unitarias — `candidateStage.test.ts`
+### Pruebas unitarias — `candidateStage.test.ts` ✅ REALIZADO
 
-| Test | Descripción |
-|---|---|
-| `should update currentInterviewStep successfully` | Caso feliz: candidato, aplicación y step válidos |
-| `should throw 404 when candidate does not exist` | `candidateId` no encontrado |
-| `should throw 404 when application does not belong to candidate` | `applicationId` de otro candidato |
-| `should throw 404 when interviewStep does not exist` | `newInterviewStepId` inexistente |
-| `should throw 400 when body parameters are invalid` | body con valores no numéricos |
+| Test | Descripción | Resultado |
+|---|---|---|
+| `should update currentInterviewStep successfully` | Caso feliz: candidato, aplicación y step válidos | ✅ |
+| `should throw 404 when candidate does not exist` | `candidateId` no encontrado | ✅ |
+| `should throw 404 when application does not belong to candidate` | `applicationId` de otro candidato | ✅ |
+| `should throw 404 when application does not exist` | `applicationId` inexistente | ✅ |
+| `should throw 404 when interviewStep does not exist` | `newInterviewStepId` inexistente | ✅ |
 
-### Pruebas de integración — `candidateStageIntegration.test.ts`
+### Pruebas de integración — `candidateStageIntegration.test.ts` ✅ REALIZADO
 
 Usar **supertest** + **PrismaClient real** contra la base de datos PostgreSQL.
 
@@ -245,15 +246,16 @@ Usar **supertest** + **PrismaClient real** contra la base de datos PostgreSQL.
 
 **Teardown (`afterAll`):** eliminar todos los registros en orden FK-safe.
 
-| Test | Descripción |
-|---|---|
-| `should update currentInterviewStep successfully` | PUT válido → HTTP 200 con `currentInterviewStep` actualizado al nuevo stepId |
-| `should return 400 when candidateId is not a number` | `/candidates/abc/stage` → HTTP 400 |
-| `should return 400 when body is missing required fields` | Body vacío o sin `applicationId` / `currentInterviewStep` → HTTP 400 |
-| `should return 404 when candidate does not exist` | `candidateId` inexistente → HTTP 404 |
-| `should return 404 when application does not belong to candidate` | `applicationId` de otro candidato → HTTP 404 (protección IDOR) |
-| `should return 404 when interviewStep does not exist` | `currentInterviewStep` con stepId inexistente → HTTP 404 |
-| `should persist the change in the database` | Después del PUT, consultar la BD directamente y verificar el nuevo step |
+| Test | Descripción | Resultado |
+|---|---|---|
+| `should update currentInterviewStep successfully` | PUT válido → HTTP 200 con `currentInterviewStep` actualizado al nuevo stepId | ✅ |
+| `should return 400 when candidateId is not a number` | `/candidates/abc/stage` → HTTP 400 | ✅ |
+| `should return 400 when body is missing required fields` | Body vacío o sin `applicationId` / `currentInterviewStep` → HTTP 400 | ✅ |
+| `should return 400 when body fields are not integers` | Body con strings → HTTP 400 | ✅ |
+| `should return 404 when candidate does not exist` | `candidateId` inexistente → HTTP 404 | ✅ |
+| `should return 404 when application does not belong to candidate` | `applicationId` de otro candidato → HTTP 404 (protección IDOR) | ✅ |
+| `should return 404 when interviewStep does not exist` | `currentInterviewStep` con stepId inexistente → HTTP 404 | ✅ |
+| `should persist the change in the database` | Después del PUT, consultar la BD directamente y verificar el nuevo step | ✅ |
 
 ### Respuesta esperada
 
@@ -317,10 +319,10 @@ HTTP 200
 - [x] Compilación TypeScript sin errores (`npm run build`)
 
 ### Commit 2
-- [ ] Nueva ruta `PUT /:id/stage` no colisiona con rutas existentes
-- [ ] Protección IDOR: valida que la aplicación pertenece al candidato
-- [ ] Retorna 404 diferenciado para candidato, aplicación y step
-- [ ] Pruebas unitarias pasan (`npm test`)
-- [ ] Pruebas de integración pasan contra BD real
-- [ ] No se rompe ningún test existente
-- [ ] Compilación TypeScript sin errores (`npm run build`)
+- [x] Nueva ruta `PUT /:id/stage` no colisiona con rutas existentes
+- [x] Protección IDOR: valida que la aplicación pertenece al candidato
+- [x] Retorna 404 diferenciado para candidato, aplicación y step
+- [x] Pruebas unitarias pasan — 5/5 ✓ (`npm test`)
+- [x] Pruebas de integración pasan contra BD real — 8/8 ✓
+- [x] No se rompe ningún test existente — 23/23 ✓
+- [x] Compilación TypeScript sin errores (`npx tsc --noEmit`)

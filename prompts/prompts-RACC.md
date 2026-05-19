@@ -83,3 +83,27 @@
 
 Prompt 5:
 Ahora que la conexión con la base de datos está OK y pude agregar un candidato por interfaz WEB, usa los mismos casos de uso de las pruebas unitarias pero ahora conectado directo al endpoint y a la base de datos, todas las pruebas deben estar OK.
+
+---
+
+## Prompt #6 — Ejecutar Requerimiento 2
+
+**Fecha:** 2026-05-19
+
+**Instrucción recibida:**
+
+> Revisa el plan y ejecuta el Requerimiento 2
+> Luego, marca todo lo que realizaste en el mismo plan con checks en su listado.
+> Finalmente revisa que todo lo ejecutado compile sin errores
+>
+> *Recuerda añadir todos mis prompts a prompts-RACC.md*
+
+**Acción tomada:** Se implementaron los cambios para el endpoint `PUT /candidates/:id/stage`:
+- `candidateService.ts`: se añadió `updateCandidateStage()` con validaciones de existencia para candidato, aplicación y step, y protección IDOR.
+- `candidateController.ts`: se añadió `updateCandidateStageController()` con validación de parámetros (400) y manejo de 404/500.
+- `candidateRoutes.ts`: se añadió `router.put('/:id/stage', updateCandidateStageController)`.
+- `src/tests/candidateStage.test.ts`: 5 pruebas unitarias con mocks de modelos de dominio.
+- `src/tests/candidateStageIntegration.test.ts`: 8 pruebas de integración contra BD real (incluyendo test de persistencia y protección IDOR).
+- `jest.config.js`: se añadió `testPathIgnorePatterns` para excluir `dist/` (stale build artifacts).
+
+Resultado: 23/23 tests pasan (5 unit + 8 integration nuevos + 10 existentes). Compilación TypeScript sin errores. Se actualizó `plan.md` con checks en Requerimiento 2.
